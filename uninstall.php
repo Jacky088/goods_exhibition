@@ -37,23 +37,25 @@ $wpdb->query(
         OR option_name LIKE '\\_transient\\_timeout\\_goods\\_exhibition%'"
 );
 
-// 删除上传目录及其中的文件
-$remove_upload_dir = function ($dir) {
+// 递归删除上传目录及其中的文件与子目录
+$remove_upload_dir = null;
+$remove_upload_dir = function ($dir) use (&$remove_upload_dir) {
     if (!is_dir($dir)) {
         return;
     }
-    $files = glob($dir . '*');
-    if ($files) {
-        foreach ($files as $file) {
-            if (is_file($file)) {
-                unlink($file);
+    $items = scandir($dir);
+    if (is_array($items)) {
+        foreach ($items as $item) {
+            if ($item === '.' || $item === '..') {
+                continue;
+            }
+            $path = trailingslashit($dir) . $item;
+            if (is_dir($path)) {
+                $remove_upload_dir($path);
+            } elseif (is_file($path) || is_link($path)) {
+                unlink($path);
             }
         }
-    }
-    // 删除 .htaccess
-    $htaccess = $dir . '.htaccess';
-    if (file_exists($htaccess)) {
-        unlink($htaccess);
     }
     rmdir($dir);
 };

@@ -62,11 +62,13 @@ function goods_exhibition_handle_image_upload($file_key, $allowed_extensions = n
     require_once(ABSPATH . 'wp-admin/includes/image.php');
 
     $upload_dir = GOODS_EXHIBITION_UPLOAD_DIR;
-    $file_info = pathinfo($_FILES[$file_key]['name']);
+    $tmp_name = $_FILES[$file_key]['tmp_name'];
+    $orig_name = wp_unslash($_FILES[$file_key]['name']);
+    $file_info = pathinfo($orig_name);
     $file_extension = !empty($file_info['extension']) ? '.' . strtolower($file_info['extension']) : '';
 
     // 验证文件扩展名
-    if (!in_array($file_extension, $allowed_extensions)) {
+    if (!in_array($file_extension, $allowed_extensions, true)) {
         return array(
             'success' => false,
             'url' => '',
@@ -74,13 +76,33 @@ function goods_exhibition_handle_image_upload($file_key, $allowed_extensions = n
         );
     }
 
-    // 验证MIME类型
+    // 验证真实图片头与 MIME 类型（finfo + wp_check_filetype_and_ext + getimagesize 多重兜底）
+    $checked = wp_check_filetype_and_ext($tmp_name, $orig_name);
+    if (!empty($checked['type']) && !in_array($checked['type'], $allowed_mime_types, true)) {
+        return array(
+            'success' => false,
+            'url' => '',
+            'error' => '上传的文件不是有效的图片格式。'
+        );
+    }
+
     if (function_exists('finfo_open')) {
         $finfo = finfo_open(FILEINFO_MIME_TYPE);
-        $mime_type = finfo_file($finfo, $_FILES[$file_key]['tmp_name']);
-        finfo_close($finfo);
+        $mime_type = $finfo ? finfo_file($finfo, $tmp_name) : '';
+        if ($finfo) {
+            finfo_close($finfo);
+        }
 
-        if (!in_array($mime_type, $allowed_mime_types)) {
+        if (!in_array($mime_type, $allowed_mime_types, true)) {
+            return array(
+                'success' => false,
+                'url' => '',
+                'error' => '上传的文件不是有效的图片格式。'
+            );
+        }
+    } else {
+        $img_info = @getimagesize($tmp_name);
+        if ($img_info === false || empty($img_info['mime']) || !in_array($img_info['mime'], $allowed_mime_types, true)) {
             return array(
                 'success' => false,
                 'url' => '',
@@ -297,9 +319,9 @@ function goods_exhibition_maybe_delete_media_attachment($image_url)
         return false;
     }
 
-    // 被 postmeta 引用（页面构建器、自定义字段等）则保留；排除附件自身的 meta 记录
+    // 被 postmeta 引用（页面构建器、自定义字段等）则保留；排除附件自身的 meta 记录与常见系统内部锁字段
     $used_in_meta = (int) $wpdb->get_var($wpdb->prepare(
-        "SELECT COUNT(*) FROM {$wpdb->postmeta} WHERE post_id <> %d AND meta_value LIKE %s",
+        "SELECT COUNT(*) FROM {$wpdb->postmeta} WHERE post_id <> %d AND meta_key NOT IN ('_edit_lock', '_edit_last', '_wp_attached_file', '_wp_attachment_metadata') AND meta_value LIKE %s",
         $attachment_id,
         $url_like
     ));

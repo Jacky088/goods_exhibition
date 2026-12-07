@@ -34,22 +34,25 @@ function goods_exhibition_render_product_card($product, $is_new = false)
     $suffix = !empty($product['price_suffix']) ? $product['price_suffix'] : '';
     $price = esc_html(goods_exhibition_format_price_display($product['price'], $suffix));
     $image_url = esc_url($product['image_url']);
-    $badge_tag = !empty($product['badge_tag']) ? esc_html($product['badge_tag']) : '';
-    $builtin_brand = !empty($product['brand']) ? esc_html($product['brand']) : '';
-    $custom_brand = !empty($product['custom_brand']) ? esc_html($product['custom_brand']) : '';
-    $brand = !empty($custom_brand) ? $custom_brand : $builtin_brand;
+    $badge_tag_raw = !empty($product['badge_tag']) ? $product['badge_tag'] : '';
+    $builtin_brand_raw = !empty($product['brand']) ? $product['brand'] : '';
+    $custom_brand_raw = !empty($product['custom_brand']) ? $product['custom_brand'] : '';
+    $brand_raw = !empty($custom_brand_raw) ? $custom_brand_raw : $builtin_brand_raw;
 
-    // 存储完整商品数据供详情弹窗提取
+    $badge_tag = esc_html($badge_tag_raw);
+    $brand = esc_html($brand_raw);
+
+    // 存储完整商品数据供详情弹窗提取（纯文本字段保留原始字符，由前端 textContent 安全渲染，避免实体双重编码）
     $product_json = esc_attr(wp_json_encode(array(
         'name' => $product['name'],
-        'description' => $product['description'],
+        'description' => wp_strip_all_tags($product['description']),
         'price' => goods_exhibition_format_price_display($product['price'], $suffix),
         'image_url' => $image_url,
-        'url' => !empty($product['url']) ? $product['url'] : '',
+        'url' => $item_url,
         'category' => !empty($product['category']) ? $product['category'] : '',
         'is_new' => $is_new ? 1 : 0,
-        'badge_tag' => $badge_tag,
-        'brand' => $brand,
+        'badge_tag' => $badge_tag_raw,
+        'brand' => $brand_raw,
         'cta_text' => '详情',
     )));
 
@@ -563,10 +566,12 @@ function goods_exhibition_shortcode_callback($atts)
                 <button class="goods-exhibition-arrow goods-exhibition-arrow-right" aria-label="下一个"><span aria-hidden="true">&#10095;</span></button>
             </div>
 
-            <?php if ($has_more): ?>
-                <!-- 该分类全量商品卡片容器（隐藏备份，点击「查看更多」时瞬时展开，排除目录收录） -->
+            <?php if ($has_more):
+                $remaining_items = array_slice($items, 7);
+            ?>
+                <!-- 该分类剩余商品卡片容器（仅存第 8 个起商品，点击「查看更多」时与首屏 7 个合并展示，避免重复渲染 DOM） -->
                 <div class="goods-category-full-cards no-toc notoc lwptoc-ignore ez-toc-exclude ez-toc-ignore toc-ignore" style="display:none;" data-category="<?php echo esc_attr($category_name); ?>" data-count="<?php echo esc_attr($total_cat_items); ?>" data-toc-exclude="true" data-lwptoc-ignore="true">
-                    <?php foreach ($items as $product):
+                    <?php foreach ($remaining_items as $product):
                         $is_new = isset($product['is_new']) && intval($product['is_new']) === 1;
                         echo goods_exhibition_render_product_card($product, $is_new);
                     endforeach; ?>

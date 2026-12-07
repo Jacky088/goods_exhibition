@@ -3,7 +3,7 @@
  * Plugin Name: 好物页面插件
  * Plugin URI: https://github.com/Jacky088/goods_exhibition
  * Description: 一个展示好物商品的WordPress插件（已通过安全审查和优化）
- * Version: 2.1.3
+ * Version: 2.1.4
  * Author: 木木
  * Author URI: https://github.com/Jacky088/goods_exhibition
  * License: GPL v2 or later
@@ -19,7 +19,7 @@ if (!defined('WPINC')) {
 }
 
 // 定义插件版本
-define('GOODS_EXHIBITION_VERSION', '2.1.3');
+define('GOODS_EXHIBITION_VERSION', '2.1.4');
 // 定义插件路径
 define('GOODS_EXHIBITION_PATH', plugin_dir_path(__FILE__));
 // 定义插件URL
@@ -95,7 +95,7 @@ function goods_exhibition_migrate_currency_symbols()
         goods_exhibition_flush_cache();
     }
 }
-add_action('admin_init', 'goods_exhibition_migrate_currency_symbols');
+// 货币符号迁移已在激活钩子与版本升级钩子中执行，无需在每次 admin_init 时重复查询数据库
 
 /**
  * 升级例程：插件通过后台"自动更新"时不经过停用/激活流程，

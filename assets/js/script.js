@@ -420,9 +420,9 @@
                 descEl.textContent = data.description || '';
             }
 
-            // 7. 外链跳转（如果配置了外链则显示直达按钮）
+            // 7. 外链跳转（如果配置了合法的 http/https 外链则显示直达按钮）
             if (actionsEl && linkEl) {
-                if (data.url) {
+                if (data.url && /^https?:\/\//i.test(data.url)) {
                     linkEl.href = data.url;
                     actionsEl.style.display = 'block';
                     var btnTextEl = document.getElementById('goods-quickview-btn-text');
@@ -574,9 +574,16 @@
                 detailCount.textContent = '共 ' + count + ' 件商品';
             }
 
-            // 3. 克隆全量卡片并注入网格流
+            // 3. 合并首页前 7 个卡片与隐藏容器中的剩余卡片并注入网格流
             if (detailGrid) {
                 detailGrid.innerHTML = '';
+                var sliderTrack = section.querySelector('.goods-exhibition-slider');
+                if (sliderTrack) {
+                    var initialCards = sliderTrack.querySelectorAll('.goods-exhibition-item');
+                    for (var i = 0; i < initialCards.length; i++) {
+                        detailGrid.appendChild(initialCards[i].cloneNode(true));
+                    }
+                }
                 var clonedNodes = fullCardsContainer.cloneNode(true);
                 while (clonedNodes.firstChild) {
                     detailGrid.appendChild(clonedNodes.firstChild);

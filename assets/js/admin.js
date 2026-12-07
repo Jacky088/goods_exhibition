@@ -326,16 +326,28 @@
             };
         }
 
-        // 绑定删除链接（单个产品 / 分类）
+        // 绑定删除按钮（单个产品 / 分类，使用 POST 表单提交以避免 GET 触发状态变更）
         $(document).on('click', '.goods-confirm-link', function(e) {
-            var $link = $(this);
-            var href = $link.attr('href');
-            if (!href) return;
+            var $btn = $(this);
+            var deleteAction = $btn.data('delete-action');
+            var deleteId = $btn.data('delete-id');
+            var deleteNonce = $btn.data('delete-nonce');
+            var postUrl = $btn.data('post-url');
+            var href = $btn.attr('href');
+            if (!deleteAction && !href) return;
 
             e.preventDefault();
-            var body = buildBody($link.data('confirm-type'), $link.data('confirm-name'), 1);
+            var body = buildBody($btn.data('confirm-type'), $btn.data('confirm-name'), 1);
             openModal(body, function() {
-                window.location.href = href;
+                if (deleteAction && deleteId && deleteNonce && postUrl) {
+                    var $form = $('<form>', { method: 'post', action: postUrl });
+                    $form.append($('<input>', { type: 'hidden', name: 'goods_exhibition_single_action', value: deleteAction }));
+                    $form.append($('<input>', { type: 'hidden', name: deleteAction === 'delete_cat' ? 'cat_id' : 'product_id', value: deleteId }));
+                    $form.append($('<input>', { type: 'hidden', name: '_wpnonce', value: deleteNonce }));
+                    $form.appendTo('body').trigger('submit');
+                } else if (href) {
+                    window.location.href = href;
+                }
             });
         });
 

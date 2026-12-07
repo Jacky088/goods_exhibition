@@ -97,7 +97,7 @@ function goods_exhibition_admin_router()
         return;
     }
 
-    $current_tab = isset($_GET['tab']) ? sanitize_text_field($_GET['tab']) : 'list';
+    $current_tab = isset($_GET['tab']) ? sanitize_key(wp_unslash($_GET['tab'])) : 'list';
 
     // 输出页面大标题和分页卡
     goods_exhibition_render_admin_header($current_tab);
@@ -141,7 +141,7 @@ function goods_exhibition_handle_admin_actions()
         return;
     }
 
-    $current_tab = isset($_GET['tab']) ? sanitize_text_field($_GET['tab']) : 'list';
+    $current_tab = isset($_GET['tab']) ? sanitize_key(wp_unslash($_GET['tab'])) : 'list';
 
     if ($current_tab === 'categories') {
         goods_exhibition_handle_category_actions();
@@ -287,7 +287,7 @@ function goods_exhibition_render_admin_notices()
     if (!empty($GLOBALS['goods_exhibition_admin_notices']) && is_array($GLOBALS['goods_exhibition_admin_notices'])) {
         foreach ($GLOBALS['goods_exhibition_admin_notices'] as $notice) {
             $class = $notice['type'] === 'error' ? 'ge-alert-danger' : ($notice['type'] === 'warning' ? 'ge-alert-warning' : 'ge-alert-success');
-            echo '<div class="ge-alert ' . esc_attr($class) . ' is-dismissible"><div class="ge-alert-content">' . goods_exhibition_get_icon('info') . '<span>' . $notice['text'] . '</span></div><button type="button" class="ge-alert-close">&times;</button></div>';
+            echo '<div class="ge-alert ' . esc_attr($class) . ' is-dismissible"><div class="ge-alert-content">' . goods_exhibition_get_icon('info') . '<span>' . esc_html($notice['text']) . '</span></div><button type="button" class="ge-alert-close">&times;</button></div>';
         }
     }
 
@@ -358,14 +358,14 @@ function goods_exhibition_render_admin_notices()
 }
 
 /**
- * 产品列表页动作：单个删除（GET）、批量删除（POST）
+ * 产品列表页动作：单个删除（POST）、批量删除（POST）
  */
 function goods_exhibition_handle_list_actions()
 {
-    // 单个删除
-    if (isset($_GET['action']) && $_GET['action'] == 'delete' && isset($_GET['product_id']) && isset($_GET['_wpnonce'])) {
-        if (wp_verify_nonce($_GET['_wpnonce'], 'delete_product_' . intval($_GET['product_id']))) {
-            $product_id = intval($_GET['product_id']);
+    // 单个删除（仅接受 POST 请求，防止 GET 触发状态变更）
+    if (isset($_POST['goods_exhibition_single_action']) && $_POST['goods_exhibition_single_action'] === 'delete' && isset($_POST['product_id']) && isset($_POST['_wpnonce'])) {
+        $product_id = intval($_POST['product_id']);
+        if (wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['_wpnonce'])), 'delete_product_' . $product_id)) {
             if (goods_exhibition_delete_product($product_id)) {
                 goods_exhibition_admin_redirect('deleted');
             } else {
@@ -419,10 +419,10 @@ function goods_exhibition_handle_product_form_action()
         }
     }
 
-    $product_name = isset($_POST['product_name']) ? trim(sanitize_text_field($_POST['product_name'])) : '';
-    $product_description = isset($_POST['product_description']) ? wp_kses_post($_POST['product_description']) : '';
-    $product_currency = isset($_POST['product_currency']) ? sanitize_text_field($_POST['product_currency']) : '';
-    $raw_price = isset($_POST['product_price']) ? trim(sanitize_text_field($_POST['product_price'])) : '';
+    $product_name = isset($_POST['product_name']) ? trim(sanitize_text_field(wp_unslash($_POST['product_name']))) : '';
+    $product_description = isset($_POST['product_description']) ? wp_kses_post(wp_unslash($_POST['product_description'])) : '';
+    $product_currency = isset($_POST['product_currency']) ? sanitize_text_field(wp_unslash($_POST['product_currency'])) : '';
+    $raw_price = isset($_POST['product_price']) ? trim(sanitize_text_field(wp_unslash($_POST['product_price']))) : '';
 
     // 智能组合货币符号与价格（去除用户手打的重复前缀）
     $product_price = $raw_price;
@@ -433,18 +433,18 @@ function goods_exhibition_handle_product_form_action()
         $product_price = $raw_price;
     }
 
-    $product_url = isset($_POST['product_url']) ? esc_url_raw($_POST['product_url']) : '';
-    $product_category = isset($_POST['product_category']) ? sanitize_text_field($_POST['product_category']) : '';
+    $product_url = isset($_POST['product_url']) ? esc_url_raw(wp_unslash($_POST['product_url'])) : '';
+    $product_category = isset($_POST['product_category']) ? sanitize_text_field(wp_unslash($_POST['product_category'])) : '';
     $product_price_suffix = isset($_POST['product_price_suffix']) ? sanitize_text_field(wp_unslash($_POST['product_price_suffix'])) : '';
     $product_badge_tag = isset($_POST['product_badge_tag']) ? sanitize_text_field(wp_unslash($_POST['product_badge_tag'])) : '';
     $product_cta_text = isset($_POST['product_cta_text']) ? sanitize_text_field(wp_unslash($_POST['product_cta_text'])) : '';
     $product_brand = isset($_POST['product_brand']) ? sanitize_text_field(wp_unslash($_POST['product_brand'])) : '';
     $product_custom_brand = isset($_POST['product_custom_brand']) ? sanitize_text_field(wp_unslash($_POST['product_custom_brand'])) : '';
-    $product_brand_logo = isset($_POST['product_brand_logo']) ? esc_url_raw($_POST['product_brand_logo']) : '';
-    $product_image_url_from_media = isset($_POST['product_image_url']) ? esc_url_raw($_POST['product_image_url']) : '';
+    $product_brand_logo = isset($_POST['product_brand_logo']) ? esc_url_raw(wp_unslash($_POST['product_brand_logo'])) : '';
+    $product_image_url_from_media = isset($_POST['product_image_url']) ? esc_url_raw(wp_unslash($_POST['product_image_url'])) : '';
     $product_is_new = isset($_POST['product_is_new']) ? 1 : 0;
     $product_is_poster = isset($_POST['product_is_poster']) ? 1 : 0;
-    $poster_image_url_from_media = isset($_POST['poster_image_url']) ? esc_url_raw($_POST['poster_image_url']) : '';
+    $poster_image_url_from_media = isset($_POST['poster_image_url']) ? esc_url_raw(wp_unslash($_POST['poster_image_url'])) : '';
     $uploaded_image_url = '';
     $uploaded_poster_image_url = '';
     $errors = array();
@@ -486,6 +486,8 @@ function goods_exhibition_handle_product_form_action()
     // 表单验证与重名检测
     if (empty($product_name)) {
         $errors[] = '产品名称不能为空';
+    } elseif (strlen($product_name) > 255) {
+        $errors[] = '产品名称不能超过255个字符';
     } else {
         if (!$is_edit) {
             $name_exists = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM `{$table_name}` WHERE name = %s", $product_name));
@@ -501,6 +503,12 @@ function goods_exhibition_handle_product_form_action()
                 goods_exhibition_admin_redirect('product_edit_duplicate', array('prod_name' => $product_name));
             }
         }
+    }
+    if (!empty($product_price) && strlen($product_price) > 50) {
+        $errors[] = '产品价格不能超过50个字符';
+    }
+    if (!empty($product_url) && !filter_var($product_url, FILTER_VALIDATE_URL)) {
+        $errors[] = '产品链接格式不正确';
     }
     if (empty($product_description)) {
         $errors[] = '产品描述不能为空';
@@ -615,7 +623,7 @@ function goods_exhibition_handle_product_form_action()
 }
 
 /**
- * 分类管理页面动作（POST 添加/编辑，GET 删除）
+ * 分类管理页面动作（POST 添加/编辑/删除）
  */
 function goods_exhibition_handle_category_actions()
 {
@@ -626,7 +634,7 @@ function goods_exhibition_handle_category_actions()
     // 添加新分类
     if (isset($_POST['goods_exhibition_add_category'])) {
         check_admin_referer('goods_exhibition_category_action');
-        $new_name = isset($_POST['category_name']) ? trim(sanitize_text_field($_POST['category_name'])) : '';
+        $new_name = isset($_POST['category_name']) ? trim(sanitize_text_field(wp_unslash($_POST['category_name']))) : '';
         if (!empty($new_name)) {
             $exists = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM `{$categories_table}` WHERE name = %s", $new_name));
             if ($exists > 0) {
@@ -641,10 +649,10 @@ function goods_exhibition_handle_category_actions()
         }
     }
 
-    // 删除分类
-    if (isset($_GET['action']) && $_GET['action'] === 'delete_cat' && isset($_GET['cat_id']) && isset($_GET['_wpnonce'])) {
-        $cat_id = intval($_GET['cat_id']);
-        if (wp_verify_nonce($_GET['_wpnonce'], 'delete_category_' . $cat_id)) {
+    // 删除分类（仅接受 POST 请求，防止 GET 触发状态变更）
+    if (isset($_POST['goods_exhibition_single_action']) && $_POST['goods_exhibition_single_action'] === 'delete_cat' && isset($_POST['cat_id']) && isset($_POST['_wpnonce'])) {
+        $cat_id = intval($_POST['cat_id']);
+        if (wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['_wpnonce'])), 'delete_category_' . $cat_id)) {
             $cat_name = $wpdb->get_var($wpdb->prepare("SELECT name FROM `{$categories_table}` WHERE id = %d", $cat_id));
             if ($cat_name) {
                 $product_count = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM `{$products_table}` WHERE category = %s", $cat_name));
@@ -664,7 +672,7 @@ function goods_exhibition_handle_category_actions()
     if (isset($_POST['goods_exhibition_edit_category'])) {
         check_admin_referer('goods_exhibition_category_action');
         $edit_id = isset($_POST['edit_cat_id']) ? intval($_POST['edit_cat_id']) : 0;
-        $edit_name = isset($_POST['edit_category_name']) ? trim(sanitize_text_field($_POST['edit_category_name'])) : '';
+        $edit_name = isset($_POST['edit_category_name']) ? trim(sanitize_text_field(wp_unslash($_POST['edit_category_name']))) : '';
         if (!empty($edit_name) && $edit_id > 0) {
             $conflict = (int) $wpdb->get_var($wpdb->prepare(
                 "SELECT COUNT(*) FROM `{$categories_table}` WHERE name = %s AND id != %d",
@@ -801,8 +809,8 @@ function goods_exhibition_render_product_list_tab()
     global $wpdb;
     $table_name = $wpdb->prefix . 'goods_exhibition';
 
-    $search = isset($_GET['s']) ? sanitize_text_field($_GET['s']) : '';
-    $filter_category = isset($_GET['category']) ? sanitize_text_field($_GET['category']) : '';
+    $search = isset($_GET['s']) ? sanitize_text_field(wp_unslash($_GET['s'])) : '';
+    $filter_category = isset($_GET['category']) ? sanitize_text_field(wp_unslash($_GET['category'])) : '';
 
     $where_clauses = array();
     $where_values = array();
@@ -1096,19 +1104,19 @@ function goods_exhibition_render_product_list_tab()
                                                 <?php echo goods_exhibition_get_icon('edit'); ?>
                                             </button>
                                             <?php
-                                            $row_delete_args = array_merge($current_list_url_params, array(
-                                                'action' => 'delete',
-                                                'product_id' => $product['id'],
-                                            ));
-                                            $row_delete_url = wp_nonce_url(admin_url('admin.php?' . http_build_query($row_delete_args)), 'delete_product_' . $product['id']);
+                                            $row_delete_nonce = wp_create_nonce('delete_product_' . $product['id']);
                                             ?>
-                                            <a href="<?php echo esc_url($row_delete_url); ?>"
+                                            <button type="button"
                                                class="ge-btn-icon ge-btn-delete goods-confirm-link"
                                                data-confirm-type="product"
                                                data-confirm-name="<?php echo esc_attr($product['name']); ?>"
+                                               data-delete-action="delete"
+                                               data-delete-id="<?php echo esc_attr($product['id']); ?>"
+                                               data-delete-nonce="<?php echo esc_attr($row_delete_nonce); ?>"
+                                               data-post-url="<?php echo esc_url($current_list_action_url); ?>"
                                                title="删除" aria-label="删除">
                                                 <?php echo goods_exhibition_get_icon('delete'); ?>
-                                            </a>
+                                            </button>
                                         </div>
                                     </td>
                                 </tr>
@@ -1624,13 +1632,18 @@ function goods_exhibition_render_categories_tab()
                                                 <?php echo goods_exhibition_get_icon('edit'); ?>
                                             </button>
                                             <?php if ($cat['product_count'] == 0): ?>
-                                                <a href="<?php echo wp_nonce_url(admin_url('admin.php?page=goods-exhibition&tab=categories&action=delete_cat&cat_id=' . $cat['id']), 'delete_category_' . $cat['id']); ?>"
+                                                <?php $cat_delete_nonce = wp_create_nonce('delete_category_' . $cat['id']); ?>
+                                                <button type="button"
                                                    class="ge-btn-icon ge-btn-delete goods-confirm-link"
                                                    data-confirm-type="category"
                                                    data-confirm-name="<?php echo esc_attr($cat['name']); ?>"
+                                                   data-delete-action="delete_cat"
+                                                   data-delete-id="<?php echo esc_attr($cat['id']); ?>"
+                                                   data-delete-nonce="<?php echo esc_attr($cat_delete_nonce); ?>"
+                                                   data-post-url="<?php echo esc_url(admin_url('admin.php?page=goods-exhibition&tab=categories')); ?>"
                                                    title="删除" aria-label="删除">
                                                     <?php echo goods_exhibition_get_icon('delete'); ?>
-                                                </a>
+                                                </button>
                                             <?php else: ?>
                                                 <button type="button" class="ge-btn-icon ge-btn-delete is-disabled ge-cat-disabled-del"
                                                       title="该分类下仍有 <?php echo $cat['product_count']; ?> 个商品。必须先清空或转移分类目录下的所有商品，才能进行删除。"
